@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Outrun the Nap: a runner you play with your body</title>
+<meta name="description" content="Run on the spot, jump and squat in front of your camera to outrun a giant sleepy cloud. The camera picture stays on your device.">
+<meta name="theme-color" content="#2b1b5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Outrun the Nap">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/baloo-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="fade"></div>
+
+<div id="hud" class="hud" hidden>
+  <div class="tl">
+    <div class="dist"><span id="dist">0</span><small>m</small></div>
+    <div class="row"><span class="chip" id="time">0:00</span><span class="chip sun" id="coins">0</span></div>
+  </div>
+  <div class="chase" aria-label="Distance to the Nap"><div class="rail"><i id="napDot"></i><b id="napFill"></b><em id="youDot"></em></div><div class="chaseText" id="chaseText">The Nap is far behind</div></div>
+  <div class="tr"><button id="btnSound" class="round" aria-label="Sound"></button><button id="btnPause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button></div>
+  <div id="cue" class="cue" aria-live="polite"><svg viewBox="0 0 100 100"><path d="M50 8 90 52H66v38H34V52H10z"/></svg><span id="cueText">JUMP</span></div>
+  <div id="toast" class="toast"></div>
+  <div class="pace"><div class="paceNum"><span id="spm">0</span><small>steps/min</small></div><div class="bar"><b id="spmBar"></b></div><div id="streak" class="streak"></div></div>
+</div>
+<canvas id="pip" class="pip" hidden></canvas>
+<div id="count" class="count" hidden></div>
+<div id="tapzones" hidden><div id="tzJump"></div><div id="tzDuck"></div></div>
+
+<main id="title" class="screen title" hidden>
+  <div class="card hero">
+    <h1>Outrun <br>the Nap</h1>
+    <p class="lead">Your body is the controller. Run on the spot, jump and squat to stay ahead of the sleepiest cloud in the sky.</p>
+    <div class="moves" aria-hidden="true">
+      <div><svg viewBox="0 0 48 48" class="m1"><circle cx="27" cy="8" r="5"/><path d="M26 15 21 27l8 6-3 11M21 27l-9 6M24 18l-9 4M25 18l9 6"/></svg><b>Run or hop</b></div>
+      <div><svg viewBox="0 0 48 48" class="m2"><circle cx="24" cy="8" r="5"/><path d="M24 14v13M24 17 13 8M24 17 35 8M24 27l-7 7 3 7M24 27l7 7-3 7"/></svg><b>Jump</b></div>
+      <div><svg viewBox="0 0 48 48" class="m3"><circle cx="22" cy="15" r="5"/><path d="M21 21 17 33l12-1 1 11M20 25l13 1M17 33l10 2"/></svg><b>Squat</b></div>
+    </div>
+    <div class="opts">
+      <div class="seg" id="segLevel" role="radiogroup" aria-label="Level"><button data-v="easy">Easy</button><button data-v="steady">Steady</button><button data-v="hard">Hard</button></div>
+      <div class="seg" id="segMin" role="radiogroup" aria-label="Length"><button data-v="3">3 min</button><button data-v="5">5 min</button><button data-v="10">10 min</button><button data-v="0">Endless</button></div>
+    </div>
+    <button id="btnCam" class="big">Play with your camera</button>
+    <button id="btnKeys" class="ghost">Play with <span class="kbd">keys</span><span class="tch">taps</span> instead</button>
+    <p class="fine"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>The camera picture is read on this device and never sent anywhere.</p>
+    <p class="fine2">Clear about two metres of floor, and stop if anything hurts.</p>
+    <p class="best" id="best"></p>
+    <details><summary>Settings</summary>
+      <label>Graphics <select id="setGfx"><option value="auto">Auto</option><option value="low">Light</option><option value="med">Medium</option><option value="high">Full</option></select></label>
+      <label>Body tracking <select id="setModel"><option value="lite">Fast</option><option value="full">Precise (slower)</option></select></label>
+      <label>Music <input type="checkbox" id="setMusic" checked></label>
+      <button id="btnRecal" class="link" type="button">Forget my movement setup</button>
+    </details>
+  </div>
+</main>
+
+<section id="setup" class="screen setup" hidden>
+  <div class="mirrorWrap"><canvas id="mirror"></canvas><div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="ringFill" cx="60" cy="60" r="52"/></svg><span id="ringText"></span></div></div>
+  <div class="say">
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div>
+    <h2 id="sayMain">Getting ready</h2>
+    <p id="saySub"></p>
+    <div class="load" id="load"><b id="loadBar"></b></div>
+    <div class="acts"><button id="btnSkip" class="ghost" hidden>Skip this step</button><button id="btnFlip" class="ghost" hidden>Switch camera</button><button id="btnSetupBack" class="ghost">Back</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen dim" hidden>
+  <div class="card small"><h2 id="pauseMain">Paused</h2><p id="pauseSub"></p>
+    <button id="btnResume" class="big">Keep running</button><button id="btnQuit" class="ghost">End this run</button></div>
+</section>
+
+<section id="error" class="screen dim" hidden>
+  <div class="card small"><h2 id="errMain"></h2><p id="errSub"></p>
+    <button id="btnRetry" class="big">Try again</button><button id="btnErrKeys" class="ghost">Play without a camera</button><button id="btnErrBack" class="ghost">Back</button></div>
+</section>
+
+<section id="end" class="screen end" hidden>
+  <div class="card sum"><h2 id="endMain"></h2><p id="endSub"></p>
+    <div class="stats" id="stats"></div>
+    <div class="chart"><div class="chartCap">Your pace, steps per minute</div><svg id="chart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
+    <button id="btnMore" class="big"></button><button id="btnNew" class="ghost">New run</button><button id="btnHome" class="ghost">Home</button>
+    <p class="hands" id="endHands">Or raise both hands above your head</p></div>
+</section>
+<div id="hands" class="handsRing" hidden><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle id="handsFill" cx="60" cy="60" r="52"/></svg><span id="handsText">Hold</span></div>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

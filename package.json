@@ -1,0 +1,17 @@
+{
+  "name": "outrun-the-nap",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tests/motion.test.mjs && node tests/sim.test.mjs && node tests/audio.test.mjs && node tests/cam.test.mjs && node tests/cam.engine.test.mjs && node tests/runner.test.mjs && node tests/items.test.mjs && node tests/fx.test.mjs && node tests/world.test.mjs",
+    "test:e2e": "node tools/e2e.mjs low demo && node tools/e2e.mjs low keys"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "5.3.1",
+    "@mediapipe/tasks-vision": "0.10.21",
+    "esbuild": "0.25.12",
+    "three": "0.188.0"
+  }
+}
