@@ -110,6 +110,15 @@ else {
     for (let i = 0; i < 48; i++) { const a = (i - 24) / 30, h = Math.max(0, a > 0 ? v * a - 4.905 * a * a : 0); await w.send({ type: 'frame', id: i, t: 5000 + i * 33.33, image: picture(70 - h * pxm, k) }); const lm = w.out.at(-1).lm; assert.ok(lm, 'lost at ' + i); const y = (lm[23 * 4 + 1] + lm[24 * 4 + 1]) / 2; if (i === 23) base = y; if (i > 23) top.push([((base - y) * 384) / pxm, h]); }
     const peak = Math.max(...top.map((x) => x[0])); assert.ok(peak > 0.26 && peak < 0.33, 'peak ' + peak); const err = Math.max(...top.map(([m, h]) => Math.abs(m - h))); assert.ok(err < 0.05, 'worst error ' + err);
   });
+  await test('real: two people in one picture', async () => {
+    const w = realWorker(code); await w.send({ type: 'init', people: 2, delegate: 'CPU', glue: '/pose/wasm/vision_wasm_internal.js', wasm: toArrayBuffer(w.sb, `${LIB}wasm/vision_wasm_internal.wasm`), model: toArrayBuffer(w.sb, `${MODELS}pose_landmarker_lite.task`) });
+    assert.equal((await w.until('ready|fail')).type, 'ready');
+    const one = picture(20, 0.8), W = FIGURE_W, c = rgbaCanvas(W * 2, FIGURE_H); // the figure, twice, side by side
+    for (let y = 0; y < FIGURE_H; y++) for (let x = 0; x < W * 2; x++) for (let k = 0; k < 4; k++) c.data[(y * W * 2 + x) * 4 + k] = one.data[(y * W + (x % W)) * 4 + k];
+    const ms = []; for (let i = 0; i < 12; i++) { await w.send({ type: 'frame', id: i, t: 5000 + i * 33.33, image: c }); ms.push(w.out.at(-1).ms); }
+    const lm = w.out.at(-1).lm; assert.equal(lm?.length, 264, 'both are found');
+    const x = [lm[11 * 4], lm[132 + 11 * 4]].sort((a, b) => a - b); assert.ok(x[0] > 0.2 && x[0] < 0.35 && x[1] > 0.7 && x[1] < 0.85, 'where they stand: ' + x);
+  });
   await test('no WebGL in the worker: says so', async () => { const w = realWorker(code, { gl: false }); await load(w); assert.equal((await w.until('ready|fail')).reason, 'no_webgl'); });
 }
 console.log(`cam.engine: ${pass} passed, ${bad} failed`);

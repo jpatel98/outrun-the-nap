@@ -5,8 +5,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tests/motion.test.mjs && node tests/sim.test.mjs && node tests/audio.test.mjs && node tests/cam.test.mjs && node tests/cam.engine.test.mjs && node tests/runner.test.mjs && node tests/items.test.mjs && node tests/fx.test.mjs && node tests/world.test.mjs",
-    "test:e2e": "node tools/e2e.mjs low demo && node tools/e2e.mjs low keys"
+    "test": "node tests/motion.test.mjs && node tests/sim.test.mjs && node tests/audio.test.mjs && node tests/cam.test.mjs && node tests/pair.test.mjs && node tests/cam.engine.test.mjs && node tests/runner.test.mjs && node tests/items.test.mjs && node tests/fx.test.mjs && node tests/world.test.mjs",
+    "test:e2e": "node tools/e2e.mjs low demo && node tools/e2e.mjs low keys && node tools/e2e.mjs low duo && node tools/e2e.mjs low duokeys"
   },
   "dependencies": {
     "@fontsource/baloo-2": "5.3.1",

@@ -3,6 +3,7 @@
 //   const eng = createEngine({ PoseLandmarker, env });
 //   await eng.init({ glue, wasm: ArrayBuffer, model: ArrayBuffer, delegate: 'auto'|'GPU'|'CPU' });   // throws { reason, message }
 //   const { lm, ms } = await eng.run(image, t);     // lm: Float32Array(33*4) x,y,z,visibility | null
+//   init({ ..., people: 2 }) looks for two bodies; lm then holds one or two of them, one after the other, in no particular order.
 //
 // Two things about library 0.10.21 that shape this file:
 //  - it uploads every picture through a WebGL context, for the CPU delegate too. No WebGL (Safari 16 workers) = no go.
@@ -36,6 +37,7 @@ export function createEngine({ PoseLandmarker, env = globalThis, makeCanvas, onN
   let lastTs = 0, errors = 0, rebuilds = 0, rebuiltAt = -1e9, closed = false;
   let nobodySince = -1, recheckGap = RECHECK_MS, figure;
   const sick = { GPU: false };
+  let people = 1;
 
   function glOf(canvas) { try { return canvas.getContext('webgl2') || canvas.getContext('webgl'); } catch { return null; } }
 
@@ -73,7 +75,7 @@ export function createEngine({ PoseLandmarker, env = globalThis, makeCanvas, onN
     try {
       e.task = await Promise.race([broken, PoseLandmarker.createFromOptions(
         { wasmLoaderPath: glue, wasmBinaryPath: glue.replace(/\.js$/, '.wasm') },
-        { ...OPTIONS, canvas, baseOptions: { modelAssetBuffer: modelBytes, delegate } },
+        { ...OPTIONS, numPoses: people, canvas, baseOptions: { modelAssetBuffer: modelBytes, delegate } },
       )]);
     } catch (x) { discard(e); throw new EngineError('create', msg(x)); }
     if (e.lost) { discard(e); throw new EngineError('create', 'graphics context lost'); }
@@ -93,15 +95,16 @@ export function createEngine({ PoseLandmarker, env = globalThis, makeCanvas, onN
     lastTs = ts;
     const r = e.task.detectForVideo(image, ts);
     if (e.lost) throw new Error('graphics context lost');
-    const p = r && r.landmarks && r.landmarks[0];
+    const all = ((r && r.landmarks) || []).filter((p) => p && p.length >= 33).slice(0, people);
     if (r && r.close) r.close();
-    if (!p || p.length < 33) return null;
-    const out = new Float32Array(132);
-    for (let i = 0, k = 0; i < 33; i++) {
+    if (!all.length) return null;
+    const out = new Float32Array(132 * all.length);
+    let k = 0;
+    for (const p of all) for (let i = 0; i < 33; i++) {
       const q = p[i];
       out[k++] = q.x; out[k++] = q.y; out[k++] = q.z; out[k++] = q.visibility;
     }
-    for (let k = 0; k < 132; k++) if (!(Math.abs(out[k]) < 50)) throw new Error('rubbish landmarks');    // NaN, Infinity, nonsense
+    for (k = 0; k < out.length; k++) if (!(Math.abs(out[k]) < 50)) throw new Error('rubbish landmarks');    // NaN, Infinity, nonsense
     return out;
   }
 
@@ -186,7 +189,7 @@ export function createEngine({ PoseLandmarker, env = globalThis, makeCanvas, onN
     get warmMs() { return cur ? cur.ms : 0; },
 
     async init(o) {
-      glue = o.glue; modelBytes = new Uint8Array(o.model); wasmModule = null;
+      people = o.people || 1; glue = o.glue; modelBytes = new Uint8Array(o.model); wasmModule = null;
       try { wasmModule = o.wasm instanceof env.WebAssembly.Module ? o.wasm : await env.WebAssembly.compile(o.wasm); } catch (x) { throw new EngineError('compile', msg(x)); }
       if (o.delegate === 'CPU') sick.GPU = true;      // asked for because the GPU hung before: never go back to it
       cur = await choose(o.delegate || 'auto');

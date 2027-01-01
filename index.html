@@ -19,34 +19,47 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="fade"></div>
 
+<div id="split" class="split" hidden></div>
 <div id="hud" class="hud" hidden>
   <div class="tl">
     <div class="dist"><span id="dist">0</span><small>m</small></div>
-    <div class="row"><span class="chip" id="time">0:00</span><span class="chip sun" id="coins">0</span></div>
+    <div class="row"><span class="chip name">Player 1</span><span class="chip" id="time">0:00</span><span class="chip sun" id="coins">0</span><span class="chip gap" id="lead"></span></div>
   </div>
-  <div class="chase" aria-label="Distance to the Nap"><div class="rail"><i id="napDot"></i><b id="napFill"></b><em id="youDot"></em></div><div class="chaseText" id="chaseText">The Nap is far behind</div></div>
-  <div class="tr"><button id="btnSound" class="round" aria-label="Sound"></button><button id="btnPause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button></div>
+  <div class="chase" aria-label="Distance to the Nap"><div class="rail"><i id="napDot" class="napDot"></i><b id="napFill" class="napFill"></b><em id="youDot" class="youDot"></em></div><div class="chaseText" id="chaseText">The Nap is far behind</div></div>
   <div id="cue" class="cue" aria-live="polite"><svg viewBox="0 0 100 100"><path d="M50 8 90 52H66v38H34V52H10z"/></svg><span id="cueText">JUMP</span></div>
   <div id="toast" class="toast"></div>
-  <div class="pace"><div class="paceNum"><span id="spm">0</span><small>steps/min</small></div><div class="bar"><b id="spmBar"></b></div><div id="streak" class="streak"></div></div>
+  <div class="pace"><div class="paceNum"><span id="spm">0</span><small>steps/min</small></div><div class="bar"><b id="spmBar" class="spmBar"></b></div><div id="streak" class="streak"></div></div>
 </div>
+<div id="hud2" class="hud hud2" hidden>
+  <div class="tl">
+    <div class="dist"><span id="dist2">0</span><small>m</small></div>
+    <div class="row"><span class="chip name">Player 2</span><span class="chip" id="time2">0:00</span><span class="chip sun" id="coins2">0</span><span class="chip gap" id="lead2"></span></div>
+  </div>
+  <div class="chase" aria-label="Distance to the Nap"><div class="rail"><i id="napDot2" class="napDot"></i><b id="napFill2" class="napFill"></b><em id="youDot2" class="youDot"></em></div><div class="chaseText" id="chaseText2">The Nap is far behind</div></div>
+  <div id="cue2" class="cue" aria-live="polite"><svg viewBox="0 0 100 100"><path d="M50 8 90 52H66v38H34V52H10z"/></svg><span id="cueText2">JUMP</span></div>
+  <div id="toast2" class="toast"></div>
+  <div class="pace"><div class="paceNum"><span id="spm2">0</span><small>steps/min</small></div><div class="bar"><b id="spmBar2" class="spmBar"></b></div><div id="streak2" class="streak"></div></div>
+</div>
+<div id="btns" class="tr" hidden><button id="btnSound" class="round" aria-label="Sound"></button><button id="btnPause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button></div>
 <canvas id="pip" class="pip" hidden></canvas>
 <div id="count" class="count" hidden></div>
-<div id="tapzones" hidden><div id="tzJump"></div><div id="tzDuck"></div></div>
+<div id="tapzones" hidden><div class="tz"><div id="tzJump"></div><div id="tzDuck"></div></div><div class="tz" id="tz2" hidden><div id="tzJump2"></div><div id="tzDuck2"></div></div></div>
 
 <main id="title" class="screen title" hidden>
   <div class="card hero">
     <h1>Outrun <br>the Nap</h1>
-    <p class="lead">Your body is the controller. Run on the spot, jump and squat to stay ahead of the sleepiest cloud in the sky.</p>
+    <p class="lead" id="pitch">Your body is the controller. Run on the spot, jump and squat to stay ahead of the sleepiest cloud in the sky.</p>
     <div class="moves" aria-hidden="true">
       <div><svg viewBox="0 0 48 48" class="m1"><circle cx="27" cy="8" r="5"/><path d="M26 15 21 27l8 6-3 11M21 27l-9 6M24 18l-9 4M25 18l9 6"/></svg><b>Run or hop</b></div>
       <div><svg viewBox="0 0 48 48" class="m2"><circle cx="24" cy="8" r="5"/><path d="M24 14v13M24 17 13 8M24 17 35 8M24 27l-7 7 3 7M24 27l7 7-3 7"/></svg><b>Jump</b></div>
       <div><svg viewBox="0 0 48 48" class="m3"><circle cx="22" cy="15" r="5"/><path d="M21 21 17 33l12-1 1 11M20 25l13 1M17 33l10 2"/></svg><b>Squat</b></div>
     </div>
     <div class="opts">
+      <div class="seg wide" id="segPlayers" role="radiogroup" aria-label="Players"><button data-v="1">1 player</button><button data-v="2">2 players</button></div>
       <div class="seg" id="segLevel" role="radiogroup" aria-label="Level"><button data-v="easy">Easy</button><button data-v="steady">Steady</button><button data-v="hard">Hard</button></div>
       <div class="seg" id="segMin" role="radiogroup" aria-label="Length"><button data-v="3">3 min</button><button data-v="5">5 min</button><button data-v="10">10 min</button><button data-v="0">Endless</button></div>
     </div>
+    <p class="duoNote" id="duoNote" hidden>Race each other! Stand side by side in front of one camera, with an arm’s length between you. <span class="kbd">On keys, player 1 has W A S D and player 2 has the arrows.</span><span class="tch">With taps, each of you has half of the screen.</span></p>
     <button id="btnCam" class="big">Play with your camera</button>
     <button id="btnKeys" class="ghost">Play with <span class="kbd">keys</span><span class="tch">taps</span> instead</button>
     <p class="fine"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/></svg>The camera picture is read on this device and never sent anywhere.</p>
@@ -84,8 +97,8 @@
 
 <section id="end" class="screen end" hidden>
   <div class="card sum"><h2 id="endMain"></h2><p id="endSub"></p>
-    <div class="stats" id="stats"></div>
-    <div class="chart"><div class="chartCap">Your pace, steps per minute</div><svg id="chart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
+    <div class="stats" id="stats"></div><div class="versus" id="versus"></div>
+    <div class="chart" id="chartBox"><div class="chartCap">Your pace, steps per minute</div><svg id="chart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
     <button id="btnMore" class="big"></button><button id="btnNew" class="ghost">New run</button><button id="btnHome" class="ghost">Home</button>
     <p class="hands" id="endHands">Or raise both hands above your head</p></div>
 </section>

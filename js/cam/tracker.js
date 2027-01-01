@@ -2,6 +2,7 @@
 //
 //   const tr = createTracker({ onFrame, onStatus, model: 'lite' });
 //   button.onclick = () => tr.start();       // inside the tap: iPhones want that. Resolves to true (ready) or false. Never rejects.
+//   createTracker({ ..., people: 2 }) follows two bodies. Frames then carry `all`, every body found (0 to 2, in no particular order).
 //   tr.stop();                               // camera light off; the engine stays warm for the next start()
 //   tr.destroy();                            // and that goes too
 //
@@ -19,7 +20,7 @@ const STUCK_MS = 3000, STUCK_BUSY_MS = 20000;   // a frame unanswered for this l
 const STALL_MS = 2500;                          // no new picture for this long although the camera is "live"
 
 export function createTracker({
-  onFrame = () => {}, onStatus = () => {}, model = 'lite', base = '/', facing = 'user',
+  onFrame = () => {}, onStatus = () => {}, model = 'lite', people = 1, base = '/', facing = 'user',
   longSide = 384, maxFps = 0, highFps = true, forceMain = false,
   workerUrl = `${base}js/pose-worker.js`, env = globalThis, startMs = 12000,
 } = {}) {
@@ -99,7 +100,7 @@ export function createTracker({
           note,
           fail: (reason, detail) => { if (host === h) hostFailed(reason, detail); },
         };
-        h = where === 'worker' ? createWorkerHost({ env, url: workerUrl, on, hidden, startMs }) : createMainHost({ env, url: workerUrl, on });
+        h = where === 'worker' ? createWorkerHost({ env, url: workerUrl, on, hidden, startMs, people }) : createMainHost({ env, url: workerUrl, on, people });
         try {
           const r = await h.start(a, delegate);
           if (destroyed) { h.close(); throw Object.assign(new Error('destroyed'), { reason: 'closed' }); }
@@ -292,7 +293,7 @@ export function createTracker({
     const t = now();
     if (!running || paused || !lastOut || t <= lastOut) return;
     lastOut = t;
-    try { onFrame({ t, lm: null, aspect: lastAspect, inferMs: 0, latencyMs: 0 }); } catch (e) { env.console?.error?.(e); }
+    try { onFrame({ t, lm: null, all: [], aspect: lastAspect, inferMs: 0, latencyMs: 0 }); } catch (e) { env.console?.error?.(e); }
   }
 
   let badGrabs = 0;
@@ -316,12 +317,13 @@ export function createTracker({
     if (host && host.where === 'main') nextAt = at + Math.max(4, m.ms);
     if (running && !paused && f.t > lastOut) {
       lastOut = f.t; lastAspect = f.aspect;
-      let lm = null;
-      if (m.lm) {
-        lm = new Array(33);
-        for (let i = 0, k = 0; i < 33; i++, k += 4) lm[i] = { x: m.lm[k], y: m.lm[k + 1], z: m.lm[k + 2], visibility: m.lm[k + 3] };
+      const all = [];
+      for (let k = 0; m.lm && k + 132 <= m.lm.length;) {
+        const b = new Array(33);
+        for (let i = 0; i < 33; i++, k += 4) b[i] = { x: m.lm[k], y: m.lm[k + 1], z: m.lm[k + 2], visibility: m.lm[k + 3] };
+        all.push(b);
       }
-      try { onFrame({ t: f.t, lm, aspect: f.aspect, inferMs, latencyMs }); } catch (e) { env.console?.error?.(e); }
+      try { onFrame({ t: f.t, lm: all[0] || null, all, aspect: f.aspect, inferMs, latencyMs }); } catch (e) { env.console?.error?.(e); }
     }
     pump();
   }

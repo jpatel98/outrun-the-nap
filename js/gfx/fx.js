@@ -51,9 +51,9 @@ export function createFx(scene, { quality = 'high', path } = {}) {
   const mat = mk(POINT_VERT, POINT_FRAG); mat.opacity = 0.75;           // opacity is only read by softshot
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false; points.renderOrder = 20; points.name = 'fx-points'; points.userData.softColor = 0xffffff;
-  let aspect = 16 / 9; const dbs = new THREE.Vector2();
+  let aspect = 16 / 9; const vp = new THREE.Vector4();
   points.onBeforeRender = (renderer, _s, camera) => {
-    const rt = renderer.getRenderTarget?.(); uniforms.uPx.value = (rt ? rt.height : renderer.getDrawingBufferSize(dbs).y) * 0.5;
+    const rt = renderer.getRenderTarget?.(); uniforms.uPx.value = (rt ? rt.height : renderer.getCurrentViewport(vp).w) * 0.5;
     if (camera.aspect) aspect = camera.aspect;
   };
   // ---- quads

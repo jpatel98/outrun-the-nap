@@ -64,7 +64,7 @@ export function createSim({ seed = 1, path, level = 'steady', minutes = 0, autoS
     nap: { gap: C.nap.start, danger: 0, speed: 0 },
     items, stats, events, nextCue: null, timeLeft: minutes ? minutes * 60 : Infinity,
     drain() { return events.length ? events.splice(0) : NONE; },
-    start, resume, revive, step, summary: () => ({ ...stats.summary(), level: lv, minutes: sim.minutes }),
+    start, resume, revive, finish, step, summary: () => ({ ...stats.summary(), level: lv, minutes: sim.minutes }),
   };
 
   function emit(type, o) {
@@ -82,6 +82,11 @@ export function createSim({ seed = 1, path, level = 'steady', minutes = 0, autoS
     acc = 0; pend = null; buffered = null; queue.length = 0;
     mercy = Math.max(mercy, T.mercyResume);
     course.clearAhead(s, Math.max(9, v * 2.6), true);
+  }
+  // the other player's race is over, so this one is too
+  function finish() {
+    if (sim.phase !== 'running') return;
+    sim.phase = 'finished'; endT = 0; mercy = 1; pend = null; course.clearAhead(s, 16, true); emit('finish', { minutes: sim.minutes });
   }
   // "wake up and keep going": same workout, same stats, fresh head start
   function revive(now) {

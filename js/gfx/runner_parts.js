@@ -7,6 +7,12 @@ export const PAL = {
   coral: lin(0xff6347), coralDeep: lin(0xd93c33), coralDark: lin(0xa82a2e), cream: lin(0xfff0d2), white: lin(0xfffaf0), mustard: lin(0xf5b52a), mustardDeep: lin(0xc9831a),
   teal: lin(0x14a89c), tealDeep: lin(0x0b6f72), gum: lin(0xe0904a), skin: lin(0xa9683f), skinWarm: lin(0xb9583c), skinDark: lin(0x84492c), hair: lin(0x2c1712), hairTip: lin(0x85492b), hairDark: lin(0x150a0a), gold: lin(0xffc21f), orange: lin(0xff8a1f), ink: lin(0x1b1020),
 };
+// Player two wears blue. Parts are coloured while they are built: wearing(look, build) swaps the jacket colours for that long.
+const LOOKS = { blue: { coral: lin(0x3f8cff), coralDeep: lin(0x2763cf), coralDark: lin(0x1b4596) } };
+export function wearing(look, build) {
+  const was = { ...PAL };
+  try { Object.assign(PAL, LOOKS[look]); return build(); } finally { Object.assign(PAL, was); }
+}
 const K = (q) => ({ high: 1.28, med: 1.5, low: 2.5 })[q] ?? 1.22; // grid coarseness
 const TAU = Math.PI * 2, PI32 = Math.PI * 1.5, T = PAL;
 export const DIM = { hipY: 0.775, hipX: 0.088, thigh: 0.34, shin: 0.335, ankle: 0.1, chestY: 1.045, flexA: 0.80, flexB: 0.94, shX: 0.165, shY: 0.072, upper: 0.225, fore: 0.205, neckY: 0.165, headUp: 0.175 };
