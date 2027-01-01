@@ -41,10 +41,10 @@ const tUp = (V, h) => (V - Math.sqrt(Math.max(0, V * V - 2 * g * h))) / g;
 const tDown = (V, h) => V / g + Math.sqrt(Math.max(0, (2 * ((V * V) / (2 * g) - h)) / (g * fallMult)));
 const NONE = Object.freeze([]);
 
-export function createSim({ seed = 1, path, level = 'steady', minutes = 0, autoStart = true } = {}) {
+export function createSim({ seed = 1, path, level = 'steady', minutes = 0, autoStart = true, shared = null } = {}) {
   const lv = LEVELS[level] ? level : 'steady', N = NAP[lv];
   const items = [], events = [], stats = createStats();
-  const course = createCourse({ seed, level: lv, items });
+  const course = shared ? shared.join(items) : createCourse({ seed, level: lv, items }); // shared: a createSharedCourse, for a race
 
   // physics state (the public runner is an interpolated copy of this)
   let s = 0, sPrev = 0, v = 0, Y = path.y(0), vy = 0, yRel = 0, yPrev = 0, gvy = 0, ground = true;

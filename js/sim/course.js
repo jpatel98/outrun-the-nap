@@ -38,10 +38,12 @@ export function rng(seed) {
   };
 }
 
+const AHEAD = 120;
+
 export function createCourse({ seed = 1, level = 'steady', items }) {
   const L = LEVELS[level] || LEVELS.steady;
   const rnd = rng(seed);
-  const AHEAD = 120, COIN = 1.6;
+  const COIN = 1.6;
   let nextId = 1, cur = 0, started = false, count = 0;
   let lastType = null, inRow = 0, lastKind = null, balance = 0, wasCombo = false;
   let blockUsed = 0, blockLen = 40, seg = [];
@@ -152,6 +154,26 @@ export function createCourse({ seed = 1, level = 'steady', items }) {
         items[n++] = it;
       }
       items.length = n;
+    },
+  };
+}
+
+// One course for a race. It is laid out once, for the runner in front and the faster pace of the two (the distances that people need
+// between two moves grow with speed), and every player gets their own copy of each item: what one hits or takes is still there for the other.
+export function createSharedCourse({ seed, level }) {
+  const all = [], course = createCourse({ seed, level, items: all }), runners = [];
+  return {
+    join(items) {
+      const me = { s: 0, pace: 0, time: 0 }; let given = 0; runners.push(me);
+      const top = (k) => Math.max(...runners.map((r) => r[k]));
+      return {
+        extend(s, pace, time) {
+          me.s = s; me.pace = pace; me.time = time;
+          course.extend(top('s'), top('pace'), top('time'));
+          while (given < all.length && all[given].s < s + AHEAD) items.push({ ...all[given++] });
+        },
+        clearAhead: createCourse({ seed, level, items }).clearAhead,
+      };
     },
   };
 }
