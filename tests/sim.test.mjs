@@ -1,7 +1,7 @@
 // node tests/sim.test.mjs [quick]
 import { makePath } from '../js/sim/path.js';
 import { createSim, paceSpeed } from '../js/sim/sim.js';
-import { MIN_REST, COMBO_JJ, COMBO_DJ } from '../js/sim/course.js';
+import { MIN_REST, COMBO_JJ, COMBO_DJ, createSharedCourse } from '../js/sim/course.js';
 import { C } from '../js/config.js';
 import { play, PROFILES } from '../tools/bot.mjs';
 
@@ -21,6 +21,17 @@ function rig({ cad = 2.6, fps = 60, level = 'steady', bare = true, seed = 3, min
   return R;
 }
 
+{ // a race: different paces, one course, and each player's own copy of it
+  for (const level of ['easy', 'steady', 'hard']) {
+    const shared = createSharedCourse({ seed: 42, level }), seen = [new Map(), new Map()];
+    const sims = seen.map(() => createSim({ seed: 42, path: makePath(42), level, autoStart: false, shared })), ctl = [newCtl(1.3), newCtl(3.4)]; sims.forEach((s) => s.start());
+    let most = 0;
+    for (let n = 1; n < 150 * 60; n++) sims.forEach((s, i) => { s.nap.gap = 30; s.step(1 / 60, (n * 1000) / 60, ctl[i]); s.drain(); most = Math.max(most, s.items.length); for (const it of s.items) seen[i].set(it.id, `${it.kind} ${it.s} ${it.len}`); });
+    const [a, b] = seen, same = [...a].every(([id, v]) => b.get(id) === v);
+    check(`${level}: two paces run the same course`, same && a.size > 40 && b.size > a.size, `${a.size} and ${b.size} items`);
+    check(`${level}: nobody's hits or coins touch the other's`, !sims[0].items.some((x) => sims[1].items.includes(x)) && most < 250, `at most ${most} live`);
+  }
+}
 { // forward motion
   const r = rig({ cad: 2.8 }); const top = paceSpeed(2.8); let t90 = 0;
   r.run(4, (s) => { t90 += 1 / 60; return s.runner.speed < 0.9 * top; });

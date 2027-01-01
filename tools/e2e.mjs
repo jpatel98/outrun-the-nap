@@ -51,6 +51,8 @@ until(() => G.sim.stats.time > 30, 60, 'thirty seconds in');
 if (duo) {
   const [a, b] = G.players.map((p) => p.sim); say('  player 1', JSON.stringify([a.stats.distance | 0, a.stats.jumps, a.stats.squats, a.stats.hits]), 'player 2', JSON.stringify([b.stats.distance | 0, b.stats.jumps, b.stats.squats, b.stats.hits]), '|', els.lead.textContent, '|', els.lead2.textContent);
   if (!(a.stats.distance > 50 && b.stats.distance > 50 && a.stats.jumps && (kind === 'keys' ? !b.stats.jumps : b.stats.jumps))) { say('players mixed up'); process.exit(1); }
+  const key = (it) => `${it.kind} ${it.s}`, B = new Map(b.items.map((it) => [it.id, key(it)])), both = a.items.filter((it) => B.has(it.id)); say('  shared items in view', both.length);
+  if (both.length < 5 || both.some((it) => B.get(it.id) !== key(it))) { say('not the same course'); process.exit(1); }
 }
 if (kind === 'demo') { // walk out of the picture and come back
   const D = G.players[duo ? 1 : 0].det, f0 = D.push; const hold = vt + 2500; D.push = (f) => f0({ ...f, lm: vt < hold ? null : f.lm }); until(() => G.mode === 'paused', 5, 'left the picture'); say('  ', els.pauseMain.textContent); until(() => G.mode === 'play', 12, 'came back, playing again'); D.push = f0;

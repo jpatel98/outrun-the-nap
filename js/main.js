@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createStage } from './stage.js';
 import { makePath } from './sim/path.js';
 import { createSim } from './sim/sim.js';
+import { createSharedCourse } from './sim/course.js';
 import { createDetector } from './motion/detector.js';
 import { createBody } from './motion/simbody.js';
 import { createTracker } from './cam/tracker.js';
@@ -57,9 +58,9 @@ let usingCam = false, tracker = null, camReady = false, status = {}, lastT = 0, 
 let demo = null;
 
 function newRun() {
-  seed = 1 + Math.floor(Math.random() * 9999); endAt = 0; splitOn = duo;
+  seed = 1 + Math.floor(Math.random() * 9999); endAt = 0; splitOn = duo; const shared = duo ? createSharedCourse({ seed, level: set.level }) : null;
   for (const p of active()) {
-    p.path = makePath(seed); p.sim = createSim({ seed, path: p.path, level: set.level, minutes: set.minutes, autoStart: false });
+    p.path = makePath(seed); p.sim = createSim({ seed, path: p.path, level: set.level, minutes: set.minutes, autoStart: false, shared });
     p.stage.reset(p.path); p.ui.reset();
   }
 }
@@ -308,7 +309,7 @@ function tick(ts) {
     for (const p of active()) for (const e of p.sim.drain()) {
       const { sim, stage, ui } = p;
       if (duo && (e.type === 'caught' || e.type === 'finish')) players[1 - p.i].sim.finish(); // one race, one end
-      stage.fx.handle(e, sim); audio.handle(e, sim);
+      stage.fx.handle(e, sim); audio.handle(duo ? { ...e, id: `${p.i}:${e.id}` } : e, sim); // both count their obstacles from 1, and a cue with the last cue's id is not played
       if (e.type === 'hit') { if (!calm) stage.film.shake(0.35 + (e.strength || 0.5) * 0.6); if (navigator.vibrate && touch) navigator.vibrate(60); ui.cueDone(now); }
       else if (e.type === 'land' && !calm) stage.film.shake(Math.min(0.22, (e.impact || 4) * 0.03));
       else if (e.type === 'cue') ui.cue(e.cue, now); else if (e.type === 'soon') ui.cue(e.cue, now, true);
