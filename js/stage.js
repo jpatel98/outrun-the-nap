@@ -8,10 +8,10 @@ import { createNap } from './gfx/nap.js';
 import { createFx } from './gfx/fx.js';
 import { createCamera } from './camera3d.js';
 
-export function createStage({ path, quality, seed }) {
+export function createStage({ path, quality, seed, look }) {
   const scene = new THREE.Scene();
   const env = createEnv(scene, { quality }), world = createWorld(scene, { path, quality, seed });
-  const runner = createRunner({ quality }), items = createItems(scene, { path, quality }), nap = createNap(scene, { quality });
+  const runner = createRunner({ quality, look }), items = createItems(scene, { path, quality }), nap = createNap(scene, { quality });
   const fx = createFx(scene, { quality, path }), film = createCamera(path);
   scene.add(runner.group); runner.group.rotation.order = 'YXZ';
   // soft contact shadow under the feet (all qualities: it says how high you are)

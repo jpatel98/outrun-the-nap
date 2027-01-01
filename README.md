@@ -27,6 +27,16 @@ Play it at [outrun-the-nap.vercel.app](https://outrun-the-nap.vercel.app).
 
 On a touch screen, tap the top half of the screen to jump and hold the bottom half to squat.
 
+### Two players
+
+Choose "2 players" on the title screen to race each other on a split screen, over the same course, each with your own Nap. Whoever gets further in the time wins, and if the Nap catches one of you, the other one wins.
+
+- **With a camera:** stand side by side in front of one camera, on either side of the line. Whoever is on the left of the screen is player 1. There are no practice moves: the game learns how each of you moves while you play.
+- **With keys:** player 1 has W, A, S, D (and Space and the left Shift), player 2 has the arrows (and the right Shift).
+- **With taps:** each player has their own half of the screen.
+
+If one of you leaves the picture, or raises both hands, the race pauses for both.
+
 Clear about two metres of floor first, and stop if anything hurts.
 
 ## Privacy
@@ -52,7 +62,7 @@ Then open `http://localhost:8000`. Browsers only allow the camera on `localhost`
 
 The build writes the whole site to `dist/`. It also downloads the two pose models from Google's public storage and checks each against a fixed SHA-256, so it needs a connection.
 
-Handy addresses: `?demo=1` plays with a simulated body, `?gfx=low`, `med` or `high` sets the graphics, and `?nogl=1` shows the page without 3D.
+Handy addresses: `?demo=1` plays with a simulated body, `?demo=2` with two, `?gfx=low`, `med` or `high` sets the graphics, and `?nogl=1` shows the page without 3D.
 
 ## Test
 

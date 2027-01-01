@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { C as CFG } from '../config.js';
 import { toGeometry, mirrorX } from './runner_sdf.js';
-import { buildSoft, buildChest, buildHead, buildHair, buildEyes, buildShoe, buildHand, buildPillow, faceProj, DIM, EYE, KNOT, SOLE } from './runner_parts.js';
+import { wearing, buildSoft, buildChest, buildHead, buildHair, buildEyes, buildShoe, buildHand, buildPillow, faceProj, DIM, EYE, KNOT, SOLE } from './runner_parts.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), PI = Math.PI;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k;
@@ -33,7 +33,8 @@ const MOODS = { // brow height, brow slant (+ = angry), lid 0 open..1 shut, smil
   sleepy: [0.35, -0.3, 0.62, 0.05, 0.1, 0.6], asleep: [0.1, -0.25, 1, 0.35, 0.18, 0.4], cheer: [0.6, -0.1, 0.0, 1.2, 1.0, 1.15], neutral: [0, 0, 0.1, 0.45, 0.02, 0.8], puff: [0.2, 0.15, 0.15, 0.3, 0.45, 0.6],
 };
 
-export function createRunner({ quality = 'high' } = {}) {
+export function createRunner({ quality = 'high', look } = {}) { return look ? wearing(look, () => makeRunner({ quality })) : makeRunner({ quality }); }
+function makeRunner({ quality }) {
   const hi = quality === 'high', q = quality === 'low' ? 'low' : quality === 'med' ? 'med' : 'high', group = new THREE.Group(); group.name = 'zip';
   // ------------------------------------------------------------------ meshes
   const Mat = quality === 'low' ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial;

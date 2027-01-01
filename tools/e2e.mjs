@@ -1,10 +1,10 @@
 // The whole page in Node: fake DOM, fake WebGL2 (records every shader), a virtual clock, and a simulated body in front of the detector.
-// node tools/e2e.mjs [low|high] [demo|keys]  ->  plays setup, a 3-minute run, the end card, and collects shaders into /tmp/e2e/shaders.json
+// node tools/e2e.mjs [low|high] [demo|keys|duo|duokeys]  ->  plays setup, a 3-minute run, the end card, and collects shaders into /tmp/e2e/shaders.json
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-const [gfx = 'low', kind = 'demo'] = process.argv.slice(2); mkdirSync('/tmp/e2e', { recursive: true });
-const outfile = `/tmp/e2e/game_${gfx}_${kind}.mjs`;
+const [gfx = 'low', what = 'demo'] = process.argv.slice(2), duo = what.startsWith('duo'), kind = what === 'duo' ? 'demo' : what === 'duokeys' ? 'keys' : what; mkdirSync('/tmp/e2e', { recursive: true });
+const outfile = `/tmp/e2e/game_${gfx}_${what}.mjs`;
 await build({ entryPoints: [fileURLToPath(new URL('../js/main.js', import.meta.url))], bundle: true, format: 'esm', outfile, logLevel: 'error' });
 const GLN = {}, GLR = {}; let glc = 0x1000; const gc = (k) => (GLN[k] ??= (GLR[++glc] = k, glc)); const shaders = [];
 let draws = 0, tris = 0;
@@ -29,7 +29,7 @@ for (const m of html.matchAll(/id="([\w]+)"/g)) els[m[1]] = mk(m[1]);
 for (let i = 0; i < 5; i++) els.dots.children.push(mk('i'));
 globalThis.document = { hidden: false, getElementById: (i) => { if (!els[i]) throw new Error('missing #' + i); return els[i]; }, addEventListener(t, f) { (L['d' + t] ??= []).push(f); }, removeEventListener() {}, createElement: (t) => mk('', t), createElementNS: (n, t) => mk('', t), documentElement: mk('h'), body: mk('b') };
 let vt = 1000, raf = [], timers = []; performance.now = () => vt;
-Object.assign(globalThis, { window: globalThis, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 2, location: { search: `?gfx=${gfx}${kind === 'demo' ? '&demo=1' : ''}`, reload() {} }, addEventListener(t, f) { (L[t] ??= []).push(f); }, removeEventListener() {}, matchMedia: () => ({ matches: false }), requestAnimationFrame: (f) => raf.push(f), localStorage: { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } } });
+Object.assign(globalThis, { window: globalThis, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 2, location: { search: `?gfx=${gfx}${kind === 'demo' ? `&demo=${duo ? 2 : 1}` : ''}`, reload() {} }, addEventListener(t, f) { (L[t] ??= []).push(f); }, removeEventListener() {}, matchMedia: () => ({ matches: false }), requestAnimationFrame: (f) => raf.push(f), localStorage: { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; } } });
 Object.defineProperty(globalThis, 'navigator', { value: { hardwareConcurrency: 8 }, configurable: true });
 const realST = globalThis.setTimeout; globalThis.setTimeout = (f, ms = 0) => { timers.push({ f, at: vt + ms }); return timers.length; };
 const bad = []; console.error = (...a) => { bad.push(a.join(' ').slice(0, 300)); };
@@ -37,19 +37,28 @@ await import(outfile); const G = globalThis.__otn;
 let cost = 0, n = 0, worst = 0, dMax = 0, tMax = 0; const say = (...a) => console.log(((vt - 1000) / 1000).toFixed(1).padStart(6), ...a);
 function step(ms) { vt += ms; for (const x of timers.filter((q) => q.at <= vt)) { timers.splice(timers.indexOf(x), 1); x.f(); } const r = raf; raf = []; draws = tris = 0; const c = process.hrtime.bigint(); for (const f of r) f(vt); const d = Number(process.hrtime.bigint() - c) / 1e6; cost += d; n++; if (n > 200) worst = Math.max(worst, d); dMax = Math.max(dMax, draws); tMax = Math.max(tMax, tris); }
 const until = (f, s, what) => { const end = vt + s * 1000; while (!f() && vt < end) step(16 + (n % 5 === 0 ? 9 : 0)); if (!f()) { say('TIMEOUT', what, 'mode', G.mode, JSON.stringify(G.det.calib)); process.exit(1); } say(what); };
+if (duo) els.segPlayers.fire('click', { target: { closest: () => ({ dataset: { v: '2' } }) } });
 els.segMin.fire('click', { target: { closest: () => ({ dataset: { v: '3' } }) } });
 if (kind === 'demo') { let last = ''; until(() => { const s = G.det.calib.stage; if (s !== last) { last = s; say('  setup:', s, '|', els.sayMain.textContent); } return G.mode === 'count'; }, 60, 'setup done, counting down'); }
 else { els.btnKeys.click(); until(() => G.mode === 'count', 5, 'counting down'); }
 until(() => G.mode === 'play', 6, 'playing');
-if (kind === 'keys') { const press = (code, down) => (L[down ? 'keydown' : 'keyup'] || []).forEach((f) => f({ code, preventDefault() {} })); let up = 0, seen = new Set(); const o = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = (f) => { const c = G.sim.nextCue; if (G.mode === 'play' && c && !seen.has(c.id) && c.eta < 0.25) { seen.add(c.id); const k = c.type === 'jump' ? 'Space' : 'ArrowDown'; press(k, true); up = vt + 500; globalThis.__k = k; } if (up && vt > up) { press(globalThis.__k, false); up = 0; } return o(f); }; }
+if (duo && (!G.duo || els.hud2.hidden || els.tz2.hidden)) { say('not a two-player game'); process.exit(1); }
+if (duo && kind === 'keys') { // player one plays well, player two sprints and never jumps
+  const press = (code, down) => (L[down ? 'keydown' : 'keyup'] || []).forEach((f) => f({ code, preventDefault() {} })); let up = 0, seen = new Set(), k = ''; press('ArrowRight', true);
+  const o = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = (f) => { const c = G.sim.nextCue; if (G.mode === 'play' && c && !seen.has(c.id) && c.eta < 0.25) { seen.add(c.id); k = c.type === 'jump' ? 'KeyW' : 'KeyS'; press(k, true); up = vt + 500; } if (up && vt > up) { press(k, false); up = 0; } return o(f); };
+} else if (kind === 'keys') { const press = (code, down) => (L[down ? 'keydown' : 'keyup'] || []).forEach((f) => f({ code, preventDefault() {} })); let up = 0, seen = new Set(); const o = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = (f) => { const c = G.sim.nextCue; if (G.mode === 'play' && c && !seen.has(c.id) && c.eta < 0.25) { seen.add(c.id); const k = c.type === 'jump' ? 'Space' : 'ArrowDown'; press(k, true); up = vt + 500; globalThis.__k = k; } if (up && vt > up) { press(globalThis.__k, false); up = 0; } return o(f); }; }
 until(() => G.sim.stats.time > 30, 60, 'thirty seconds in');
-if (kind === 'demo') { // walk out of the picture and come back
-  const f0 = G.det.push; const hold = vt + 2500; G.det.push = (f) => f0({ ...f, lm: vt < hold ? null : f.lm }); until(() => G.mode === 'paused', 5, 'left the picture'); say('  ', els.pauseMain.textContent); until(() => G.mode === 'play', 12, 'came back, playing again'); G.det.push = f0;
+if (duo) {
+  const [a, b] = G.players.map((p) => p.sim); say('  player 1', JSON.stringify([a.stats.distance | 0, a.stats.jumps, a.stats.squats, a.stats.hits]), 'player 2', JSON.stringify([b.stats.distance | 0, b.stats.jumps, b.stats.squats, b.stats.hits]), '|', els.lead.textContent, '|', els.lead2.textContent);
+  if (!(a.stats.distance > 50 && b.stats.distance > 50 && a.stats.jumps && (kind === 'keys' ? !b.stats.jumps : b.stats.jumps))) { say('players mixed up'); process.exit(1); }
 }
-until(() => G.mode === 'end', 260, 'end card'); say(els.endMain.textContent, '|', els.stats.children.map((c) => c.children.map((x) => x.textContent).join(' ')).join(', '), '| hits', G.sim.stats.hits);
+if (kind === 'demo') { // walk out of the picture and come back
+  const D = G.players[duo ? 1 : 0].det, f0 = D.push; const hold = vt + 2500; D.push = (f) => f0({ ...f, lm: vt < hold ? null : f.lm }); until(() => G.mode === 'paused', 5, 'left the picture'); say('  ', els.pauseMain.textContent); until(() => G.mode === 'play', 12, 'came back, playing again'); D.push = f0;
+}
+until(() => G.mode === 'end', 260, 'end card'); if (duo) say('  ', els.endSub.textContent, '|', els.versus.children.map((c) => c.textContent).join(' ')); say(els.endMain.textContent, '|', els.stats.children.map((c) => c.children.map((x) => x.textContent).join(' ')).join(', '), '| hits', G.sim.stats.hits);
 els.btnMore.click(); until(() => G.mode === 'play', 8, 'carried on'); for (let i = 0; i < 300; i++) step(16);
 if (kind === 'demo') { G.demo = null; until(() => G.mode === 'paused', 5, 'camera went quiet: paused'); els.btnQuit.click(); until(() => G.mode === 'end', 3, 'ended early'); els.btnHome.click(); until(() => G.mode === 'title', 3, 'home'); }
 for (let i = 0; i < 60; i++) step(16);
 writeFileSync(`/tmp/e2e/shaders_${gfx}.json`, JSON.stringify(shaders));
-console.log(`${gfx}/${kind}: frame cost avg ${(cost / n).toFixed(2)} ms, worst ${worst.toFixed(1)} ms, draw calls max ${dMax}, triangles max ${Math.round(tMax)}, shaders ${new Set(shaders.map((s) => s.src)).size}, console errors ${bad.length}`); for (const b of new Set(bad)) console.log('  !', b);
+console.log(`${gfx}/${what}: frame cost avg ${(cost / n).toFixed(2)} ms, worst ${worst.toFixed(1)} ms, draw calls max ${dMax}, triangles max ${Math.round(tMax)}, shaders ${new Set(shaders.map((s) => s.src)).size}, console errors ${bad.length}`); for (const b of new Set(bad)) console.log('  !', b);
 process.exit(bad.length ? 1 : 0);

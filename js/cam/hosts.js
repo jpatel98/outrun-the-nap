@@ -6,7 +6,7 @@ export function workerPossible(env) {
   return typeof env.Worker === 'function' && typeof env.OffscreenCanvas === 'function' && typeof env.createImageBitmap === 'function';
 }
 
-export function createWorkerHost({ env, url, on, helloMs = 8000, startMs = 12000, hidden = () => false }) {
+export function createWorkerHost({ env, url, on, helloMs = 8000, startMs = 12000, people = 1, hidden = () => false }) {
   let w = null, dead = false, settle = null, timer = 0;
   // The clock stands still while the page is hidden: timers and workers are slowed down then.
   function arm(ms, reason) {
@@ -38,7 +38,7 @@ export function createWorkerHost({ env, url, on, helloMs = 8000, startMs = 12000
           if (m.type === 'hello') {
             arm(startMs, 'start_timeout');
             // copied, not moved: if this worker fails the next one needs them
-            w.postMessage({ type: 'init', delegate, glue: assets.glue, wasm: assets.wasm, model: assets.model });
+            w.postMessage({ type: 'init', delegate, glue: assets.glue, wasm: assets.wasm, model: assets.model, people });
           } else if (m.type === 'ready') {
             env.clearTimeout(timer);
             const s = settle; settle = null;
@@ -56,7 +56,7 @@ export function createWorkerHost({ env, url, on, helloMs = 8000, startMs = 12000
   };
 }
 
-export function createMainHost({ env, url, on }) {
+export function createMainHost({ env, url, on, people = 1 }) {
   let engine = null, dead = false;
   return {
     where: 'main',
@@ -64,7 +64,7 @@ export function createMainHost({ env, url, on }) {
       if (!env.__outrunPose) await loadScript(env, url);
       if (!env.__outrunPose) throw Object.assign(new Error('engine script did not load'), { reason: 'script' });
       engine = env.__outrunPose.createEngine({ env, onNote: on.note });
-      const r = await engine.init({ glue: assets.glue, wasm: assets.wasm, model: assets.model, delegate });
+      const r = await engine.init({ glue: assets.glue, wasm: assets.wasm, model: assets.model, delegate, people });
       if (dead) { engine.close(); throw Object.assign(new Error('closed'), { reason: 'closed' }); }
       return r;
     },

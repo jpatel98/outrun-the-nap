@@ -1,10 +1,16 @@
 // Keyboard and touch stand-in for the camera: same ctl shape as js/motion/detector.js.
+// Two players can share a keyboard: bind('left') is W A S D (and Space, left Shift), bind('right') the arrows (and right Shift).
 // Zip jogs by himself; Space/Up/W/tap jumps, Down/S/hold-low squats, Right/Shift sprints, Left walks, Escape/P pauses.
+const SETS = {
+  all: [['Space', 'ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS'], ['ArrowRight', 'KeyD', 'ShiftLeft', 'ShiftRight'], ['ArrowLeft', 'KeyA']],
+  left: [['Space', 'KeyW'], ['KeyS'], ['KeyD', 'ShiftLeft'], ['KeyA']],
+  right: [['ArrowUp'], ['ArrowDown'], ['ArrowRight', 'ShiftRight'], ['ArrowLeft']],
+};
 export function createKeys(target = window) {
   const state = { tracked: true, cadence: 0, gait: 'idle', crouch: 0, rise: 0, airborne: false, handsUp: 0, quality: 1 };
   const events = [], down = new Set();
   let on = false, duck = false, foot = 0, phase = 0, airUntil = 0, squatAt = 0, counted = false;
-  const JUMP = ['Space', 'ArrowUp', 'KeyW'], DUCK = ['ArrowDown', 'KeyS'], FAST = ['ArrowRight', 'KeyD', 'ShiftLeft', 'ShiftRight'], SLOW = ['ArrowLeft', 'KeyA'];
+  let [JUMP, DUCK, FAST, SLOW] = SETS.all;
   const has = (l) => l.some((k) => down.has(k));
   function jump(t) { if (t < airUntil) return; airUntil = t + 520; events.push({ type: 'jump', t0: t, t, strength: 1 }); }
   function kd(e) {
@@ -18,6 +24,7 @@ export function createKeys(target = window) {
   return {
     state, events,
     get on() { return on; },
+    bind(name) { [JUMP, DUCK, FAST, SLOW] = SETS[name]; down.clear(); },
     enable(v) { on = v; down.clear(); duck = false; events.length = 0; state.cadence = 0; state.crouch = 0; },
     tapJump() { if (on) jump(performance.now()); },
     tapDuck(v) { duck = v && on; },

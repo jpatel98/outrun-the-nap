@@ -2,6 +2,8 @@
 //
 //   const ov = createOverlay(canvas);
 //   ov.draw(video, lm, { mirrored: true, ok, problem, crouch, airborne, handsUp, big });   // once per display frame
+//   Two players: one overlay each on the same canvas. The first draws the picture (spots: [0.27, 0.73], where to stand), the second
+//   has layer: true and only adds its skeleton. tint: [r, g, b] gives a skeleton its player's colour.
 //   ov.resize();                                                                           // after a layout change
 //
 // lm: null or the 33 landmarks from tracker.onFrame (unmirrored). `problem` is a short word; if it contains feet/legs, head,
@@ -20,7 +22,7 @@ const LIMBS = [
 ];
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 const USED = [0, 7, 8, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32];
-const DOTS = [0.1, 15], NO_DASH = [];
+const DOTS = [0.1, 15], NO_DASH = [], MIDDLE = [10, 14];
 
 // "Stand here": right half of a standing person, x from the middle, y from the crown (0) to the soles (1), in body heights.
 const BODY = [0, 0, 0.043, 0.004, 0.066, 0.05, 0.062, 0.098, 0.04, 0.132, 0.043, 0.158, 0.096, 0.18, 0.134, 0.205, 0.152, 0.27,
@@ -71,6 +73,8 @@ export function createOverlay(canvas, env = globalThis) {
     if (vw && vh) {
       const k = Math.max(W / vw, H / vh);
       dw = vw * k; dh = vh * k; dx = (W - dw) / 2; dy = (H - dh) / 2;
+    }
+    if (o.layer) { /* the picture is there already */ } else if (vw && vh) {
       c.save();
       if (mirrored) { c.translate(W, 0); c.scale(-1, 1); }
       c.drawImage(video, dx, dy, dw, dh);
@@ -79,18 +83,19 @@ export function createOverlay(canvas, env = globalThis) {
       if (sc) { sc.drawImage(video, 0, 0, 64, 48); c.globalAlpha = 0.38; c.imageSmoothingEnabled = true; c.drawImage(soft, dx, dy, dw, dh); c.globalAlpha = 1; }
       c.restore();
     } else { c.fillStyle = '#35245f'; c.fillRect(0, 0, W, H); }
-    c.fillStyle = shade; c.fillRect(0, 0, W, H);
+    if (!o.layer) { c.fillStyle = shade; c.fillRect(0, 0, W, H); }
 
     // ---- moods ----
     const ok = !!o.ok, bad = !ok && !!o.problem;
     okMix += ((ok ? 1 : 0) - okMix) * ease(dt, 160); bigMix += ((big && !ok ? 1 : 0) - bigMix) * ease(dt, 220); badMix += ((bad ? 1 : 0) - badMix) * ease(dt, 200);
-    toward(col, o.airborne ? CORAL : (o.crouch || 0) > 0.45 ? TEAL : YELLOW, ease(dt, 70));
+    toward(col, o.tint ? o.tint : o.airborne ? CORAL : (o.crouch || 0) > 0.45 ? TEAL : YELLOW, ease(dt, 70));
     toward(frame, ok ? GREEN : bad ? AMBER : CREAM, ease(dt, 160));
     let k = key(col); if (k !== colorKey) { colorKey = k; color = css(k); }
     k = key(frame); if (k !== fKey) { fKey = k; fcolor = css(k); }
 
-    if (badMix > 0.02) edges(o.problem || '', now, mirrored);
-    if (bigMix > 0.02) standHere(now, bigMix * (1 - 0.55 * live));   // steps back once somebody is there
+    if (o.spots) middle();
+    if (badMix > 0.02 && !o.layer && !o.spots) edges(o.problem || '', now, mirrored);
+    if (bigMix > 0.02 && !o.layer) for (const x of o.spots || [0.5]) standHere(now, bigMix * (1 - 0.55 * live), x);   // steps back once somebody is there
 
     // ---- where the joints are now ----
     if (lm && lm.length >= 33) {
@@ -110,7 +115,7 @@ export function createOverlay(canvas, env = globalThis) {
       live += (1 - live) * ease(dt, 80);
     } else live = Math.max(0, live - dt / FADE_MS);
     if (now - seen < FADE_MS * 1.5 && live > 0.02 && unit) body(o);
-    corners(big, now);
+    if (!o.layer) corners(big, now);
     c.globalAlpha = 1;
   }
 
@@ -200,8 +205,12 @@ export function createOverlay(canvas, env = globalThis) {
     c.globalAlpha = 1;
   }
 
-  function standHere(now, mix) {
-    const h = H * 0.76, top = H * 0.115, cx = W / 2, breathe = 1 + 0.008 * Math.sin(now / 480);
+  function middle() {
+    c.globalAlpha = 0.5; c.strokeStyle = '#fff4e0'; c.lineWidth = Math.max(2, W * 0.006); c.lineCap = 'round'; c.setLineDash(MIDDLE);
+    c.beginPath(); c.moveTo(W / 2, H * 0.08); c.lineTo(W / 2, H * 0.92); c.stroke(); c.setLineDash(NO_DASH); c.globalAlpha = 1;
+  }
+  function standHere(now, mix, x) {
+    const h = H * 0.76, top = H * 0.115, cx = W * x, breathe = 1 + 0.008 * Math.sin(now / 480);
     c.save();
     c.globalAlpha = mix * 0.3; c.fillStyle = '#fff4e0';
     c.beginPath(); c.ellipse(cx, top + h * 1.005, h * 0.2, h * 0.026, 0, 0, 6.2832); c.fill();
